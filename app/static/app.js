@@ -7,7 +7,10 @@ const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fcfa = (n) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
 
 const $ = (id) => document.getElementById(id);
-const priceCache = {};
+// Every value from the network goes through esc() before it reaches innerHTML.
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const priceCache = new Map(); // product -> Promise, so parallel callers share one request
 
 async function getJSON(url, options) {
   const response = await fetch(url, options);
@@ -18,18 +21,32 @@ async function getJSON(url, options) {
   return data;
 }
 
-async function getPrices(product) {
-  if (!priceCache[product]) {
-    priceCache[product] = await getJSON(`/prices/${encodeURIComponent(product)}`);
+function getPrices(product) {
+  if (!priceCache.has(product)) {
+    const request = getJSON(`/prices/${encodeURIComponent(product)}`);
+    priceCache.set(product, request);
+    request.catch(() => priceCache.delete(product)); // never cache a failure
   }
-  return priceCache[product];
+  return priceCache.get(product);
 }
+
+// Returns a function that tells whether a request is still the latest one, so a
+// slow old response cannot overwrite a newer one (the user clicks quickly).
+function latestOnly() {
+  let counter = 0;
+  return () => {
+    const ticket = ++counter;
+    return () => ticket === counter;
+  };
+}
+const boardRequest = latestOnly();
+const marketsRequest = latestOnly();
 
 // ---- Version and pod (shows which replica answered) ----
 async function refreshRuntime() {
   try {
     const info = await getJSON("/info");
-    $("runtime").innerHTML = `Version <strong>${info.version}</strong>, served by pod <strong>${info.pod}</strong>`;
+    $("runtime").innerHTML = `Version <strong>${esc(info.version)}</strong>, served by pod <strong>${esc(info.pod)}</strong>`;
     return info;
   } catch {
     $("runtime").textContent = "Version unknown: the API did not answer.";
@@ -40,6 +57,11 @@ async function refreshRuntime() {
 // ---- Price board ----
 function renderBoard(data) {
   const entries = Object.entries(data.markets).sort((a, b) => a[1] - b[1]); // cheapest first
+  if (entries.length === 0) {
+    $("markets").innerHTML = `<li class="error">No market prices for this product yet.</li>`;
+    $("board-note").textContent = "";
+    return;
+  }
   const values = entries.map(([, v]) => v);
   const max = Math.max(...values);
   const min = Math.min(...values);
@@ -48,7 +70,7 @@ function renderBoard(data) {
   $("markets").innerHTML = entries
     .map(([market, price]) => `
       <li class="market${price === min ? " cheapest" : ""}">
-        <span class="market-name">${marketLabel(market)}</span>
+        <span class="market-name">${esc(marketLabel(market))}</span>
         <span class="market-track" aria-hidden="true"><span class="market-bar" style="--w:0%" data-w="${(price / max) * 100}%"></span></span>
         <span class="market-price">${fcfa(price)}<small>FCFA/kg</small></span>
       </li>`)
@@ -68,25 +90,40 @@ function renderBoard(data) {
 }
 
 async function selectProduct(product) {
+  const isLatest = boardRequest();
   document.querySelectorAll("#picker button").forEach((b) => {
     b.setAttribute("aria-checked", String(b.dataset.product === product));
   });
   try {
-    renderBoard(await getPrices(product));
+    const data = await getPrices(product);
+    if (isLatest()) renderBoard(data);
   } catch (err) {
-    $("markets").innerHTML = `<li class="error">${err.message}</li>`;
+    if (isLatest()) $("markets").innerHTML = `<li class="error">${esc(err.message)}</li>`;
   }
 }
 
 // ---- Calculator ----
 async function fillMarkets(product) {
-  const data = await getPrices(product);
-  const current = $("f-market").value;
-  $("f-market").innerHTML = Object.entries(data.markets)
-    .sort((a, b) => a[1] - b[1])
-    .map(([m, p]) => `<option value="${m}">${marketLabel(m)} (${fcfa(p)} FCFA/kg)</option>`)
-    .join("");
-  if (data.markets[current] !== undefined) $("f-market").value = current;
+  const isLatest = marketsRequest();
+  // Block submit until the market list matches the chosen product
+  $("calc-btn").disabled = true;
+  try {
+    const data = await getPrices(product);
+    if (!isLatest()) return;
+    const current = $("f-market").value;
+    $("f-market").innerHTML = Object.entries(data.markets)
+      .sort((a, b) => a[1] - b[1])
+      .map(([m, p]) => `<option value="${esc(m)}">${esc(marketLabel(m))} (${fcfa(p)} FCFA/kg)</option>`)
+      .join("");
+    if (data.markets[current] !== undefined) $("f-market").value = current;
+    $("calc-error").hidden = true;
+    $("calc-btn").disabled = false;
+  } catch (err) {
+    if (!isLatest()) return;
+    $("f-market").innerHTML = "";
+    showError(`Markets could not be loaded: ${err.message}`);
+    // stays disabled: choosing the product again retries
+  }
 }
 
 function showError(message) {
@@ -98,15 +135,15 @@ function renderReceipt(input, result, unitPrice, pod) {
   const goods = unitPrice * input.quantity_kg;
   const marginAmount = result.total_fcfa - goods - input.transport_cost;
   $("receipt").innerHTML = `
-    <h3>${input.quantity_kg} kg of ${result.product}</h3>
-    <p class="receipt-sub">Bought at ${marketLabel(result.market)} market, ${fcfa(unitPrice)} FCFA/kg</p>
+    <h3>${esc(input.quantity_kg)} kg of ${esc(result.product)}</h3>
+    <p class="receipt-sub">Bought at ${esc(marketLabel(result.market))} market, ${fcfa(unitPrice)} FCFA/kg</p>
     <dl>
       <dt>Produce</dt><dd>${fcfa(goods)} FCFA</dd>
       <dt>Transport</dt><dd>${fcfa(input.transport_cost)} FCFA</dd>
-      <dt>Margin (${input.margin_percent}%)</dt><dd>${fcfa(marginAmount)} FCFA</dd>
+      <dt>Margin (${esc(input.margin_percent)}%)</dt><dd>${fcfa(marginAmount)} FCFA</dd>
       <dt class="total-label">Total cost</dt><dd class="total-value">${fcfa(result.total_fcfa)}<small>FCFA</small></dd>
     </dl>
-    ${pod ? `<p class="receipt-pod">Calculated by pod ${pod}</p>` : ""}`;
+    ${pod ? `<p class="receipt-pod">Calculated by pod ${esc(pod)}</p>` : ""}`;
 }
 
 async function onCalculate(event) {
@@ -121,7 +158,13 @@ async function onCalculate(event) {
     margin_percent: Number($("f-margin").value || 0),
   };
 
-  if (!(input.quantity_kg > 0)) return showError("Enter a quantity greater than 0 kg.");
+  // Number.isFinite also rejects Infinity ("1e400"), which JSON.stringify would send as null
+  if (!Number.isFinite(input.quantity_kg) || input.quantity_kg <= 0) {
+    return showError("Enter a quantity greater than 0 kg.");
+  }
+  if (!Number.isFinite(input.transport_cost) || !Number.isFinite(input.margin_percent)) {
+    return showError("Transport cost and margin must be numbers.");
+  }
   if (input.transport_cost < 0 || input.margin_percent < 0) {
     return showError("Transport cost and margin cannot be negative.");
   }
@@ -136,13 +179,13 @@ async function onCalculate(event) {
       body: JSON.stringify(input),
     });
     const unitPrice = (await getPrices(input.product)).markets[input.market];
-    const info = await refreshRuntime();
-    renderReceipt(input, result, unitPrice, info && info.pod);
+    // Use the pod that did the calculation. A second /info call can hit another replica.
+    renderReceipt(input, result, unitPrice, result.pod);
   } catch (err) {
     showError(err.message);
   } finally {
-    button.disabled = false;
     button.textContent = "Calculate cost";
+    button.disabled = $("f-market").options.length === 0;
   }
 }
 
@@ -151,25 +194,25 @@ async function start() {
   refreshRuntime();
   try {
     const { products } = await getJSON("/products");
+    if (products.length === 0) throw new Error("no products are configured.");
     const first = products.includes("maize") ? "maize" : products[0];
 
     $("picker").innerHTML = products
-      .map((p) => `<button type="button" role="radio" aria-checked="false" data-product="${p}">${capitalize(p)}</button>`)
+      .map((p) => `<button type="button" role="radio" aria-checked="false" data-product="${esc(p)}">${esc(capitalize(p))}</button>`)
       .join("");
     $("picker").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-product]");
       if (btn) selectProduct(btn.dataset.product);
     });
 
-    $("f-product").innerHTML = products.map((p) => `<option value="${p}">${capitalize(p)}</option>`).join("");
+    $("f-product").innerHTML = products.map((p) => `<option value="${esc(p)}">${esc(capitalize(p))}</option>`).join("");
     $("f-product").value = first;
     $("f-product").addEventListener("change", () => fillMarkets($("f-product").value));
 
-    await selectProduct(first);
-    await fillMarkets(first);
     $("calc-form").addEventListener("submit", onCalculate);
+    await Promise.all([selectProduct(first), fillMarkets(first)]);
   } catch (err) {
-    $("markets").innerHTML = `<li class="error">Prices could not be loaded: ${err.message}</li>`;
+    $("markets").innerHTML = `<li class="error">Prices could not be loaded: ${esc(err.message)}</li>`;
   }
 }
 
