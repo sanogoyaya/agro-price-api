@@ -4,13 +4,29 @@
 const MARKET_LABELS = { Yaounde: "Yaoundé" };
 const marketLabel = (m) => MARKET_LABELS[m] || m;
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const fcfa = (n) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
+// One shared formatter: building an Intl.NumberFormat is far more costly than using one.
+const FCFA_FORMAT = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+const fcfa = (n) => FCFA_FORMAT.format(n);
 
 const $ = (id) => document.getElementById(id);
 // Every value from the network goes through esc() before it reaches innerHTML.
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const priceCache = new Map(); // product -> Promise, so parallel callers share one request
+
+// Data the server embedded in the page (see home() in main.py). With it the first
+// render needs no API call at all; without it (or if it is broken) we fall back to the API.
+function readInitialData() {
+  try {
+    const data = JSON.parse($("initial-data").textContent);
+    for (const [product, prices] of Object.entries(data.prices || {})) {
+      priceCache.set(product, Promise.resolve(prices));
+    }
+    return data;
+  } catch {
+    return null;
+  }
+}
 
 async function getJSON(url, options) {
   const response = await fetch(url, options);
@@ -78,7 +94,7 @@ function renderBoard(data) {
 
   // let the bars grow after they are on the page
   requestAnimationFrame(() => {
-    document.querySelectorAll(".market-bar").forEach((bar) => {
+    $("markets").querySelectorAll(".market-bar").forEach((bar) => {
       bar.style.setProperty("--w", bar.dataset.w);
     });
   });
@@ -89,16 +105,25 @@ function renderBoard(data) {
     `Buying in the cheapest market saves <strong>${fcfa(spread)} FCFA</strong> per kg.`;
 }
 
+let shownProduct = null;
+
 async function selectProduct(product) {
+  if (product === shownProduct) return; // already on screen: skip re-render and bar animation
   const isLatest = boardRequest();
   document.querySelectorAll("#picker button").forEach((b) => {
     b.setAttribute("aria-checked", String(b.dataset.product === product));
   });
   try {
     const data = await getPrices(product);
-    if (isLatest()) renderBoard(data);
+    if (isLatest()) {
+      renderBoard(data);
+      shownProduct = product;
+    }
   } catch (err) {
-    if (isLatest()) $("markets").innerHTML = `<li class="error">${esc(err.message)}</li>`;
+    if (isLatest()) {
+      $("markets").innerHTML = `<li class="error">${esc(err.message)}</li>`;
+      shownProduct = null; // let the user retry by clicking the same product
+    }
   }
 }
 
@@ -191,9 +216,13 @@ async function onCalculate(event) {
 
 // ---- Start ----
 async function start() {
-  refreshRuntime();
+  const initial = readInitialData();
+  // The header already shows the version and pod that served this page; ask /info only as a fallback.
+  if (!initial) refreshRuntime();
   try {
-    const { products } = await getJSON("/products");
+    const products = initial && Array.isArray(initial.products)
+      ? initial.products
+      : (await getJSON("/products")).products;
     if (products.length === 0) throw new Error("no products are configured.");
     const first = products.includes("maize") ? "maize" : products[0];
 

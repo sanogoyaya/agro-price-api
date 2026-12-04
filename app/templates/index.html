@@ -6,13 +6,15 @@
   <title>Agro-Price — market prices in Cameroon</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <!-- Fonts load without blocking the first paint: text shows in the fallback font, then swaps -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap"></noscript>
+  <link rel="stylesheet" href="{{ static_url('style.css') }}">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="/">Agro-Price</a>
-    <p class="runtime" id="runtime" aria-live="polite">Connecting…</p>
+    <p class="runtime" id="runtime" aria-live="polite">Version <strong>{{ initial.version }}</strong>, served by pod <strong>{{ initial.pod }}</strong></p>
   </header>
 
   <main>
@@ -67,6 +69,7 @@
     <p>Sample prices for the demo, not real market data. Built by Group 1 — Agro-Price API.</p>
   </footer>
 
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script id="initial-data" type="application/json">{{ initial | tojson }}</script>
+  <script src="{{ static_url('app.js') }}" defer></script>
 </body>
 </html>
