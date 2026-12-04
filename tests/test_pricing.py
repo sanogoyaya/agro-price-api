@@ -34,3 +34,12 @@ def test_final_price_with_transport_and_margin():
 def test_final_price_rejects_bad_values(args):
     with pytest.raises(ValueError):
         final_price(*args)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [(300, float("inf")), (300, float("nan")), (300, 10, float("inf")), (1e300, 1e300)],
+)
+def test_final_price_rejects_non_finite(args):
+    with pytest.raises(ValueError):
+        final_price(*args)
