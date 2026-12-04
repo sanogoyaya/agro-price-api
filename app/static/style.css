@@ -1,0 +1,378 @@
+/* Agro-Price — colours taken from the produce itself */
+:root {
+  --leaf: #1E5631;        /* cassava leaf: brand, bars, buttons */
+  --leaf-dark: #143D22;
+  --maize: #F2C230;       /* maize: the cheapest market */
+  --tomato: #B7282E;      /* tomato: errors only */
+  --ink: #17201A;
+  --ink-soft: #4C5A50;
+  --paper: #F7F8F3;
+  --sage: #E4EBDF;
+  --line: #C9D3C4;
+
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --text: "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
+
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: 2.4rem;
+  --step-4: clamp(2rem, 5vw, 3.5rem);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: var(--step-0);
+  line-height: 1.55;
+}
+
+main, .topbar, .foot {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding-inline: 1.5rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--maize);
+  outline-offset: 2px;
+}
+
+/* Top bar */
+.topbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.brand {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: var(--step-1);
+  color: var(--leaf);
+  text-decoration: none;
+}
+
+.runtime {
+  margin: 0;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.runtime strong { color: var(--ink); }
+
+/* Price board — the memorable part */
+.board {
+  padding-block: 2.5rem 3rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.board h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: var(--step-4);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  max-width: 18ch;
+  margin: 0 0 1.5rem;
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 2.25rem;
+}
+
+.picker button {
+  font: 700 var(--step-0) var(--text);
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--leaf);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--leaf);
+  cursor: pointer;
+}
+
+.picker button[aria-checked="true"] {
+  background: var(--leaf);
+  color: var(--paper);
+}
+
+.picker button:hover { background: var(--sage); }
+.picker button[aria-checked="true"]:hover { background: var(--leaf-dark); }
+
+.markets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.1rem;
+}
+
+.market {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr 7.5rem;
+  align-items: center;
+  gap: 1rem;
+}
+
+.market-name { font-weight: 700; }
+
+.market-track {
+  height: 1.6rem;
+  background: var(--sage);
+  border-radius: 0 4px 4px 0;
+  overflow: hidden;
+}
+
+.market-bar {
+  display: block;
+  height: 100%;
+  width: var(--w, 0%);
+  background: var(--leaf);
+  border-radius: 0 4px 4px 0;
+  transition: width 500ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.market-price {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: var(--step-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  line-height: 1;
+}
+
+.market-price small {
+  display: block;
+  font-family: var(--text);
+  font-weight: 400;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+  margin-top: 0.2rem;
+}
+
+.market.cheapest .market-bar { background: var(--maize); }
+
+.market.cheapest .market-name::after {
+  content: "Cheapest";
+  display: block;
+  width: max-content;
+  margin-top: 0.2rem;
+  padding: 0 0.45rem;
+  font-size: var(--step--1);
+  font-weight: 700;
+  background: var(--maize);
+  border-radius: 4px;
+}
+
+.board-note {
+  margin: 1.5rem 0 0;
+  color: var(--ink-soft);
+}
+
+.board-note strong { color: var(--ink); }
+
+/* Calculator */
+.calculator {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 3rem;
+  padding-block: 3rem;
+  align-items: start;
+}
+
+.calculator h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: var(--step-3);
+  line-height: 1.1;
+  margin: 0 0 0.4rem;
+}
+
+.hint {
+  margin: 0 0 1.75rem;
+  color: var(--ink-soft);
+}
+
+#calc-form {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 700;
+  font-size: var(--step--1);
+}
+
+select, input {
+  font: 400 var(--step-0) var(--text);
+  color: var(--ink);
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+select:focus, input:focus { border-color: var(--leaf); }
+
+.input-unit {
+  display: flex;
+  align-items: stretch;
+}
+
+.input-unit input {
+  border-radius: 6px 0 0 6px;
+  border-right: 0;
+}
+
+.input-unit span {
+  display: flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  border: 2px solid var(--line);
+  border-radius: 0 6px 6px 0;
+  background: var(--sage);
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+button[type="submit"] {
+  justify-self: start;
+  margin-top: 0.4rem;
+  font: 700 var(--step-0) var(--text);
+  padding: 0.8rem 1.6rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--leaf);
+  color: var(--paper);
+  cursor: pointer;
+}
+
+button[type="submit"]:hover { background: var(--leaf-dark); }
+button[type="submit"]:disabled { opacity: 0.6; cursor: wait; }
+
+.error {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-left: 4px solid var(--tomato);
+  background: #F8E6E6;
+  color: var(--tomato);
+  font-weight: 700;
+}
+
+/* Receipt */
+.receipt {
+  background: #fff;
+  padding: 1.75rem 1.5rem 2rem;
+  border: 2px solid var(--ink);
+  /* torn-paper bottom edge, like a market receipt */
+  -webkit-mask: radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 50% / 18px 100% repeat-x;
+          mask: radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 50% / 18px 100% repeat-x;
+}
+
+.receipt-empty {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.receipt h3 {
+  font-family: var(--display);
+  font-size: var(--step-1);
+  margin: 0 0 0.2rem;
+}
+
+.receipt-sub {
+  margin: 0 0 1.25rem;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.receipt dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 0.55rem;
+}
+
+.receipt dt { color: var(--ink-soft); }
+
+.receipt dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt .total-label,
+.receipt .total-value {
+  border-top: 2px dashed var(--line);
+  padding-top: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+.receipt .total-label {
+  color: var(--ink);
+  font-weight: 700;
+  display: flex;
+  align-items: flex-end;
+}
+
+.receipt .total-value {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: var(--step-3);
+  line-height: 1;
+  color: var(--leaf);
+}
+
+.receipt .total-value small {
+  font-size: var(--step-0);
+  margin-left: 0.25rem;
+}
+
+.receipt-pod {
+  margin: 1.5rem 0 0;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+/* Footer */
+.foot {
+  padding-block: 1.5rem 2.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+/* Small screens */
+@media (max-width: 760px) {
+  .calculator { grid-template-columns: 1fr; gap: 2rem; }
+  .market { grid-template-columns: 6.5rem 1fr 5.5rem; gap: 0.6rem; }
+  .market-price { font-size: var(--step-1); }
+}
+
+@media (max-width: 420px) {
+  .field-row { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-bar { transition: none; }
+}

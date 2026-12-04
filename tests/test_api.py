@@ -9,6 +9,12 @@ def client():
     return app.test_client()
 
 
+def test_home_page(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert b"Agro-Price" in r.data
+
+
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
