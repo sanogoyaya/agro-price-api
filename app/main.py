@@ -1,12 +1,18 @@
 import os
 import socket
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 
 from app.data import PRODUCTS
 from app.pricing import average_price, final_price
 
 app = Flask(__name__)
+
+
+@app.get("/")
+def home():
+    # Web interface: the page calls the JSON endpoints below from the browser
+    return render_template("index.html")
 
 
 @app.get("/health")

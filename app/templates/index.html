@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agro-Price — market prices in Cameroon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Agro-Price</a>
+    <p class="runtime" id="runtime" aria-live="polite">Connecting…</p>
+  </header>
+
+  <main>
+    <section class="board" aria-labelledby="board-title">
+      <h1 id="board-title">What does a kilo of <span id="board-product">maize</span> cost today?</h1>
+      <div class="picker" role="radiogroup" aria-label="Choose a product" id="picker"></div>
+
+      <ol class="markets" id="markets" aria-live="polite"></ol>
+      <p class="board-note" id="board-note"></p>
+    </section>
+
+    <section class="calculator" aria-labelledby="calc-title">
+      <div class="calc-form">
+        <h2 id="calc-title">Work out a purchase</h2>
+        <p class="hint">Price at the market, plus transport, plus your margin.</p>
+
+        <form id="calc-form" novalidate>
+          <div class="field-row">
+            <label>Product
+              <select id="f-product" required></select>
+            </label>
+            <label>Market
+              <select id="f-market" required></select>
+            </label>
+          </div>
+
+          <label>Quantity
+            <span class="input-unit"><input id="f-qty" type="number" min="0.1" step="any" value="10" required inputmode="decimal"><span>kg</span></span>
+          </label>
+
+          <div class="field-row">
+            <label>Transport cost
+              <span class="input-unit"><input id="f-transport" type="number" min="0" step="any" value="500" inputmode="decimal"><span>FCFA</span></span>
+            </label>
+            <label>Margin
+              <span class="input-unit"><input id="f-margin" type="number" min="0" step="any" value="10" inputmode="decimal"><span>%</span></span>
+            </label>
+          </div>
+
+          <button type="submit" id="calc-btn">Calculate cost</button>
+          <p class="error" id="calc-error" role="alert" hidden></p>
+        </form>
+      </div>
+
+      <aside class="receipt" id="receipt" aria-live="polite" aria-label="Purchase cost">
+        <p class="receipt-empty">Fill in the form and press <strong>Calculate cost</strong> to see the total.</p>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Sample prices for the demo, not real market data. Built by Group 1 — Agro-Price API.</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
