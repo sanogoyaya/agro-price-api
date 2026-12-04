@@ -92,3 +92,34 @@ def test_errors_are_json(client):
     r = client.get("/calculate")
     assert r.status_code == 405 and "error" in r.get_json()
     assert "POST" in r.headers["Allow"]
+
+
+def test_home_embeds_initial_data(client):
+    import json
+    import re
+
+    html = client.get("/").get_data(as_text=True)
+    match = re.search(r'<script id="initial-data" type="application/json">(.*?)</script>', html, re.S)
+    data = json.loads(match.group(1))
+    assert data["products"] == sorted(data["prices"])
+    assert data["prices"]["maize"] == client.get("/prices/maize").get_json()
+
+
+def test_versioned_static_files_are_cached_long(client):
+    import re
+
+    html = client.get("/").get_data(as_text=True)
+    url = re.search(r'src="(/static/app\.js\?v=[0-9a-f]{12})"', html).group(1)
+    r = client.get(url)
+    assert r.status_code == 200
+    assert "immutable" in r.headers["Cache-Control"]
+    assert "max-age=31536000" in r.headers["Cache-Control"]
+    r.close()
+    # unversioned URLs keep the safe default (always revalidate)
+    r = client.get("/static/app.js")
+    assert "immutable" not in (r.headers.get("Cache-Control") or "")
+    r.close()
+
+
+def test_prices_case_insensitive(client):
+    assert client.get("/prices/MAIZE").get_json()["product"] == "maize"
