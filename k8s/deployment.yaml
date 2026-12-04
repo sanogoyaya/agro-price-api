@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: agro-price-api
-          image: <sanogoceo>/agro-price-api:1.0.1   # replace with your first real tag
+          image: sanogoceo/agro-price-api:1.0.1
           ports:
             - containerPort: 5000
           resources:
